@@ -1,0 +1,13 @@
+appname               = shairport
+version               = 1.0.0
+display_name          = Shairport
+desc                  = Airplay Reciver
+platform              = arm
+source                = thirdparty
+maintainer            = WOW
+distributor           = WOW
+desktop_uidir         = ui
+desktop_applaunchname = shairport.Application
+service_port          =8080
+checkport             =false
+ctl_stop              =false
