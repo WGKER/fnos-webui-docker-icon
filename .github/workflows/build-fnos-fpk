@@ -1,0 +1,70 @@
+name: Build fnOS FPK
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: "Sign FPK with FNPACK_SIGNING_KEY / FNPACK_SIGNING_CERT"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install fnpack
+        run: |
+          curl -fsSL \
+            "https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64" \
+            -o "${{ runner.temp }}/fnpack"
+          chmod +x "${{ runner.temp }}/fnpack"
+          sudo mv "${{ runner.temp }}/fnpack" /usr/local/bin/fnpack
+          fnpack --help
+
+      - name: Prepare signing material
+        if: ${{ inputs.sign }}
+        env:
+          SIGNING_KEY: ${{ secrets.FNPACK_SIGNING_KEY }}
+          SIGNING_CERT: ${{ secrets.FNPACK_SIGNING_CERT }}
+        run: |
+          if [[ -z "${SIGNING_KEY}" || -z "${SIGNING_CERT}" ]]; then
+            echo "::error::FNPACK_SIGNING_KEY and FNPACK_SIGNING_CERT are required"
+            exit 1
+          fi
+
+          mkdir -p "${{ runner.temp }}/fnpack-cert"
+          chmod 700 "${{ runner.temp }}/fnpack-cert"
+
+          printf '%s\n' "${SIGNING_KEY}" > "${{ runner.temp }}/fnpack-cert/developer.key"
+          printf '%s\n' "${SIGNING_CERT}" > "${{ runner.temp }}/fnpack-cert/developer.crt"
+
+          chmod 600 \
+            "${{ runner.temp }}/fnpack-cert/developer.key" \
+            "${{ runner.temp }}/fnpack-cert/developer.crt"
+
+      - name: Build FPK
+        env:
+          FNPACK: /usr/local/bin/fnpack
+          SIGN_ENABLED: ${{ inputs.sign }}
+          FNPACK_KEY: ${{ runner.temp }}/fnpack-cert/developer.key
+          FNPACK_CERT: ${{ runner.temp }}/fnpack-cert/developer.crt
+        run: sh scripts/build.sh
+
+      - name: Clean signing material
+        if: always()
+        run: rm -rf "${{ runner.temp }}/fnpack-cert"
+
+      - name: Upload FPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-webui-link-fpk
+          path: |
+            dist/*.fpk
+            dist/SHA256SUMS
+          retention-days: 90
