@@ -63,7 +63,7 @@ jobs:
       - name: Upload FPK
         uses: actions/upload-artifact@v4
         with:
-          name: docker-webui-link-fpk
+          name: fnos-webui-docker-icon-shairport
           path: |
             dist/*.fpk
             dist/SHA256SUMS
