@@ -54,7 +54,7 @@ jobs:
           SIGN_ENABLED: ${{ inputs.sign }}
           FNPACK_KEY: ${{ runner.temp }}/fnpack-cert/developer.key
           FNPACK_CERT: ${{ runner.temp }}/fnpack-cert/developer.crt
-        run: sh scripts/build.sh
+        run: sh build.sh
 
       - name: Clean signing material
         if: always()
